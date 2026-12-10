@@ -54,13 +54,28 @@ def get_model(args, tokenizer):
         model = GPTNeoXHardAlibiForCausalLM(config)
     elif args.model=="mamba":
         # Imported here so LSTM / data tests can import this module without mamba-ssm.
+        # mamba-ssm 2.2 takes a MambaConfig. 1.x took d_model / n_layer as keywords.
         from mamba_ssm.models.mixer_seq_simple import MambaLMHeadModel
-        model = MambaLMHeadModel(
-               d_model=args.hidden_size,
-               n_layer=args.layers,
-               ssm_cfg={"d_state": args.state_dim},
-               vocab_size=len(tokenizer),
-               )
+        try:
+            from mamba_ssm.models.config_mamba import MambaConfig
+        except ImportError:
+            MambaConfig = None
+        if MambaConfig is not None:
+            model = MambaLMHeadModel(
+                MambaConfig(
+                    d_model=args.hidden_size,
+                    n_layer=args.layers,
+                    vocab_size=len(tokenizer),
+                    ssm_cfg={"d_state": args.state_dim},
+                )
+            )
+        else:
+            model = MambaLMHeadModel(
+                   d_model=args.hidden_size,
+                   n_layer=args.layers,
+                   ssm_cfg={"d_state": args.state_dim},
+                   vocab_size=len(tokenizer),
+                   )
     elif args.model=="lstm":
         # Authors hardcode 0.65. The paper never states a dropout. Callers can override.
         LSTM = _lstm_class()
