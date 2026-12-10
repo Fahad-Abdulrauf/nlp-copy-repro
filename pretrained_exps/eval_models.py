@@ -1,12 +1,4 @@
-"""Model loading + greedy generation for the pretrained evals.
-
-One `Generator` interface over three back-ends:
-  - mamba_ssm.MambaLMHeadModel : state-spaces/mamba-*, mamba2-*, transformerpp-*, mamba2attn-*
-  - HF AutoModelForCausalLM     : EleutherAI/pythia-*
-  - dummy/*                     : CPU stand-ins used only to test the pipeline (no torch needed)
-
-Greedy decoding, one prompt at a time, like the authors.
-"""
+# model loading + greedy generation (mamba_ssm, HF, and dummy models for CPU tests)
 
 import random
 
@@ -36,10 +28,6 @@ def short_name(model_id):
     return model_id.split("/")[-1]
 
 
-# --------------------------------------------------------------------------------------
-# tokenizers
-
-
 class HFTokenizer:
     def __init__(self, tok_id=TOKENIZER_ID):
         from transformers import AutoTokenizer
@@ -56,7 +44,7 @@ class HFTokenizer:
 
 
 class CharTokenizer:
-    """1 char = 1 token. For dummy runs only."""
+    # 1 char = 1 token, only for dummy runs
 
     eos_token_id = 0
 
@@ -65,10 +53,6 @@ class CharTokenizer:
 
     def decode(self, ids):
         return "".join(chr(i) for i in ids)
-
-
-# --------------------------------------------------------------------------------------
-# generators
 
 
 class HFGenerator:
@@ -90,8 +74,7 @@ class HFGenerator:
         prompt_len = len(input_ids)
 
         class StopOnString(StoppingCriteria):
-            # Generation would be cut at `stop` afterwards anyway, so stopping early does
-            # not change the scored prediction; it only saves time.
+            # output gets cut at `stop` anyway, so this only saves time
             def __call__(self, ids, scores, **kw):
                 done = stop is not None and stop in tok.decode(ids[0, prompt_len:].tolist())
                 return torch.full((ids.shape[0],), done, dtype=torch.bool, device=ids.device)
@@ -125,9 +108,7 @@ class MambaGenerator:
         self.tokenizer = tokenizer
 
     def generate(self, input_ids, max_new_tokens, stop=None, suppress_eos_first=False):
-        # mamba_ssm's generate has no stopping criteria; like the authors we generate to
-        # max_length and cut afterwards. top_k=1 is greedy (authors pass temperature=0,
-        # which takes the same argmax path).
+        # no stopping criteria in mamba_ssm, generate to max_length and cut after. top_k=1 = greedy
         torch = self.torch
         x = torch.tensor([input_ids], device="cuda")
         with torch.no_grad():
@@ -144,8 +125,7 @@ class MambaGenerator:
 
 
 class DummyGenerator:
-    """Answers by actually looking things up in the prompt text, so a dummy run should score
-    ~100%. dummy/noisy corrupts ~5% of answer chars to exercise the char metrics."""
+    # looks the answer up in the prompt text; dummy/noisy flips ~5% of chars
 
     def __init__(self, model_id, tokenizer):
         self.noisy = model_id == "dummy/noisy"
@@ -177,7 +157,6 @@ class DummyGenerator:
 
 
 def load(model_id, dtype="auto"):
-    """Returns (generator, tokenizer, resolved dtype)."""
     if model_id.startswith("dummy/"):
         tok = CharTokenizer()
         return DummyGenerator(model_id, tok), tok, "none"

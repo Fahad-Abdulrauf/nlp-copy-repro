@@ -1,16 +1,4 @@
-"""String metrics for the pretrained evals (extension C: char accuracy next to exact match).
-
-All metrics take the post-processed prediction and the ground-truth string, the same
-strings the authors' code compares with `gt == pred`.
-
-- exact_match : 1.0 iff pred == gt (the authors' metric, no normalization).
-- char_acc    : position-wise char accuracy over len(gt). Missing chars count as wrong.
-- char_sim    : 1 - Levenshtein(pred, gt) / max(len(pred), len(gt)). Robust to a
-                single dropped/inserted char, which char_acc punishes from that point on.
-- prefix_frac : length of the longest correct prefix / len(gt). "How far did it copy
-                before the first mistake."
-- digit_acc   : char_acc on the digits only (phone book). Ignores formatting (dashes, spaces).
-"""
+# exact match + char-level metrics, computed on the same pred/gt strings as test_utils.py
 
 try:  # fast C implementation if available
     from rapidfuzz.distance import Levenshtein as _rf_lev

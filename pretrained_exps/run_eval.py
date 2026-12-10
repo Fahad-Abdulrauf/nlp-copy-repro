@@ -1,20 +1,8 @@
-"""Pretrained-model evals with char accuracy (ext. C) and prompt variants (ext. D).
+"""Pretrained evals with char-level metrics and prompt variants.
+Results go to results/fahad/<exp>/<run>/; rerunning the same command resumes.
 
-Writes to results/fahad/<exp>/<run>/:
-  config.json     args, package versions, GPU, git commit
-  examples.jsonl  one line per example: pred, label, metrics, prompt length, timing
-  summary.json    per length: mean/std over batches (authors' way) + overall mean/sem
-  summary.csv     same, flat, one row per (length, metric)
-
-Re-running the same command resumes: finished examples in examples.jsonl are skipped.
-
-Examples
-  python3 pretrained_exps/run_eval.py --model state-spaces/mamba-370m --task phone_book \
-      --lengths 20 40 80 --variant standard
-  python3 pretrained_exps/run_eval.py --model EleutherAI/pythia-410m --task c4_copy \
-      --lengths 50 100 200 --variant random
-  # CPU pipeline check, no GPU or downloads:
-  python3 pretrained_exps/run_eval.py --model dummy/noisy --task phone_book --lengths 10 20
+  python3 pretrained_exps/run_eval.py --model state-spaces/mamba-370m --task phone_book --lengths 20 40 80
+  python3 pretrained_exps/run_eval.py --model dummy/noisy --task phone_book --lengths 10 20   # CPU check
 """
 
 import argparse
@@ -79,7 +67,6 @@ def parse_args(argv=None):
     return args
 
 
-# --------------------------------------------------------------------------------------
 
 
 def env_info():
@@ -124,7 +111,6 @@ def load_done(path):
 
 
 def iter_examples(args, tokenizer):
-    """Yields (length, batch, idx, example). length is an int (str for squad buckets)."""
     if args.task == "squad":
         for k, i, ex in eval_tasks.squad_examples(args.squad_num_examples, args.lengths):
             yield k, 0, i, ex
@@ -173,7 +159,7 @@ def postprocess(args, text):
 
 
 def summarize(records, task):
-    """Per length: authors' mean/std over batch means, plus overall mean and s.e.m."""
+    # authors' mean/std over batch means, plus mean/sem over all examples
     by_len = {}
     for r in records:
         by_len.setdefault(str(r["length"]), []).append(r)

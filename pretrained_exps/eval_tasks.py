@@ -1,18 +1,4 @@
-"""Prompt builders for the pretrained evals.
-
-These follow the authors' data_utils.py / test_utils.py (same prompt strings, same answer
-post-processing) with three changes:
-  1. Every example is seeded from (base_seed, task, length, batch, idx), so all models and
-     all prompt variants see exactly the same phone books / C4 windows (paired comparison).
-  2. The C4 pool is the first 20k docs of one allenai/c4 train shard (or a local file),
-     loaded once, instead of the deprecated "c4" script id with train[:10%] reloaded
-     every batch.
-  3. Phone-book prompt variants for extension D. The "standard" variant is byte-identical
-     to the authors' prompt (2 few-shot entries, "Name: number").
-
-An example is a dict: prompt, label, stop (string the answer is cut at), meta (extra fields
-saved to examples.jsonl).
-"""
+# prompts for phone_book / c4_copy / squad, same format as data_utils.py but seeded per example
 
 import gzip
 import hashlib
@@ -20,17 +6,11 @@ import json
 import os
 import random
 
-# --------------------------------------------------------------------------------------
-# seeding
-
 
 def example_seed(base_seed, task, length, batch, idx):
     key = f"{base_seed}|{task}|{length}|{batch}|{idx}".encode()
     return int.from_bytes(hashlib.sha256(key).digest()[:8], "little")
 
-
-# --------------------------------------------------------------------------------------
-# phone book
 
 # name -> (separator style, number format, number of few-shot entries, header, query first)
 PHONE_BOOK_VARIANTS = {
@@ -84,8 +64,7 @@ def _query(name, sep):
 
 
 def sample_phone_book(seed, n_entries):
-    """Sample the book itself (names, numbers, which entries are shots/query).
-    Variant-independent, so every variant renders the same book."""
+    # same book for every variant
     import names  # `names` draws from the global `random` module
 
     if n_entries < 3:
@@ -133,9 +112,6 @@ def postprocess_phone_book(text):
     return str(text.split("\n")[0].strip())
 
 
-# --------------------------------------------------------------------------------------
-# C4 copy
-
 C4_VARIANTS = ["standard", "random", "shuffled_words"]
 # standard       : authors' text_order=standard
 # random         : authors' text_order=random (shuffles *tokens*, then decodes)
@@ -146,7 +122,6 @@ C4_DEFAULT_SHARD = "en/c4-train.00000-of-01024.json.gz"
 
 
 class C4Pool:
-    """A fixed pool of C4 documents, loaded once."""
 
     def __init__(self, pool_size=20000, local_file=None, repo=C4_DEFAULT_REPO,
                  shard=C4_DEFAULT_SHARD):
@@ -208,16 +183,12 @@ def postprocess_c4(text):
     return text.replace("\n", " ").strip()
 
 
-# --------------------------------------------------------------------------------------
-# SQuAD (authors' bundled, length-bucketed file). Only the authors' prompt.
-
 SQUAD_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                           "dir_counter_lengths", "squad", "dictionary_squad.json")
 
 
 def squad_examples(num_examples=30, lengths=None):
-    """Yields (length_key, idx, example) in the authors' order: per length bucket, the first
-    `num_examples` contexts with >= 2 questions; question 1 is the in-context shot."""
+    # same order as squad_evaluation in test_utils.py
     with open(SQUAD_FILE) as f:
         problems = json.load(f)
     keys = list(problems.keys())
