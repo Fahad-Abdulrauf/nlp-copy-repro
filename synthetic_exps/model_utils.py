@@ -1,16 +1,27 @@
+import importlib.util
 import os
-from models import (
-        LSTM,
-        GPTNeoXAlibiForCausalLM,
-        GPTNeoXHardAlibiForCausalLM,
-        GPTNeoXNoPEForCausalLM,
-        )
-from transformers import  GPTNeoXForCausalLM, GPTNeoXConfig
-from mamba_ssm.models.mixer_seq_simple import MambaLMHeadModel
+
+
+def _lstm_class():
+    # Load the file directly. Importing the models package also imports the
+    # GPT-NeoX forks, which need transformers.
+    path = os.path.join(os.path.dirname(__file__), "models", "lstm.py")
+    spec = importlib.util.spec_from_file_location("synthetic_lstm", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.LSTM
+
 
 def get_model(args, tokenizer):
 
-    
+    if args.model in ["T_nope", "T_rope", "T_alibi", "T_hard_alibi"]:
+        from models import (
+            GPTNeoXAlibiForCausalLM,
+            GPTNeoXHardAlibiForCausalLM,
+            GPTNeoXNoPEForCausalLM,
+        )
+        from transformers import GPTNeoXConfig, GPTNeoXForCausalLM
+
     if args.model in ["T_nope","T_rope","T_alibi"]:
         config = GPTNeoXConfig(
                     bos_token_id=0,
@@ -42,6 +53,8 @@ def get_model(args, tokenizer):
     elif args.model=="T_hard_alibi":
         model = GPTNeoXHardAlibiForCausalLM(config)
     elif args.model=="mamba":
+        # Imported here so LSTM / data tests can import this module without mamba-ssm.
+        from mamba_ssm.models.mixer_seq_simple import MambaLMHeadModel
         model = MambaLMHeadModel(
                d_model=args.hidden_size,
                n_layer=args.layers,
@@ -49,11 +62,13 @@ def get_model(args, tokenizer):
                vocab_size=len(tokenizer),
                )
     elif args.model=="lstm":
+        # Authors hardcode 0.65. The paper never states a dropout. Callers can override.
+        LSTM = _lstm_class()
         model = LSTM(
                 embedding_dim=args.hidden_size,
                 vocab_size=len(tokenizer),
                 num_layers=args.layers,
-                dropout_rate=0.65
+                dropout_rate=getattr(args, "dropout", 0.65),
                 )
     
         

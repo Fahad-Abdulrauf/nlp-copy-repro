@@ -1,5 +1,4 @@
 from torch.nn import CrossEntropyLoss
-from transformers import get_scheduler
 from tqdm import tqdm
 from pathlib import Path
 from torch.optim import AdamW
@@ -27,6 +26,7 @@ def get_optimizer(model,args):
 
 def custom_get_scheduler(optimizer,num_training_steps):
 
+    from transformers import get_scheduler
     lr_scheduler = get_scheduler(
         name="linear",
         optimizer=optimizer,

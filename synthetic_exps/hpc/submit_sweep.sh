@@ -1,0 +1,85 @@
+#!/bin/bash
+# Mamba state-size sweep (5 sizes x 3 seeds) plus the LSTM baseline (3 seeds).
+# Safe to run again: finished runs, failed runs, and names already in the queue are skipped.
+#
+#   bash synthetic_exps/hpc/submit_sweep.sh            # length <= 300, context 620 (Figure 1a / 9a)
+#   bash synthetic_exps/hpc/submit_sweep.sh short      # length <= 30, context 420 (Figure 9b / 9c)
+#   DRY_RUN=1 bash synthetic_exps/hpc/submit_sweep.sh
+#
+# Settings held fixed across the Mamba state sizes, taken from Appendix A unless noted:
+#   Mamba 24 layers, hidden 1024, state size is the only Mamba knob that changes
+#   LSTM 4 layers, hidden 1024, dropout 0.65 (hardcoded in the authors' get_model; not in the paper)
+#   AdamW lr 5e-5, weight decay 0.1, linear decay, warmup 300, grad clip 1.0 (clip is from the code)
+#   batch 64, eval 10 x 64, vocab 26 letters + 4 specials
+#   2000 optimizer steps per epoch (the code default; the paper never defines this)
+#   Mamba 15 epochs = 30000 steps, LSTM 300 epochs = 600000 steps
+# Each job is 12 hours and resumes from checkpoint.pt. Run this script again to continue.
+
+set -euo pipefail
+H=$(cd "$(dirname "$0")" && pwd)
+# shellcheck disable=SC1091
+source "$H/config.sh"
+kind=${1:-long}
+
+case "$kind" in
+  long)
+    TAG=paper_long
+    LENGTH=(--min_train_len 1 --max_train_len 300 --context_len 620)
+    ;;
+  short)
+    TAG=paper_short
+    LENGTH=(--min_train_len 1 --max_train_len 30 --context_len 420)
+    ;;
+  *)
+    echo "argument must be 'long' or 'short'"
+    exit 1
+    ;;
+esac
+
+COMMON=(
+  --tag "$TAG"
+  --train_task copy
+  --eval_task copy
+  --vocab_size 26
+  --hidden_size 1024
+  --lr 5e-5
+  --weight_decay 0.1
+  --warmup_steps 300
+  --grad_clip 1.0
+  --steps 2000
+  --train_batch_size 64
+  --eval_batch_size 64
+  --eval_num_batches 10
+  --eval_every 200
+  --ar_every 2000
+  --target_char_acc 0.99
+  --dropout 0.65
+  "${LENGTH[@]}"
+)
+
+launch() {
+  local name=$1
+  shift
+  bash "$H/submit.sh" a100 train.sbatch \
+    --output_dir "$SYN_ROOT/runs/$TAG/$name" \
+    "${COMMON[@]}" "$@"
+}
+
+for state in 16 32 64 128 256; do
+  for seed in 1 2 3; do
+    launch "mamba_s${state}_seed${seed}" \
+      --model mamba --state_dim "$state" --seed "$seed" \
+      --layers 24 --epochs 15
+  done
+done
+
+for seed in 1 2 3; do
+  launch "lstm_seed${seed}" \
+    --model lstm --seed "$seed" \
+    --layers 4 --epochs 300 --state_dim 0
+done
+
+echo "queue:"
+squeue -u "$USER" -n copy-mamba-s16-seed1,copy-mamba-s32-seed1,copy-lstm-seed1 || true
+echo "status:  bash $H/status.sh"
+echo "after some evals land:  sbatch --account=$ACCOUNT --partition=$PART_CPU synthetic_exps/hpc/analyze.sbatch"

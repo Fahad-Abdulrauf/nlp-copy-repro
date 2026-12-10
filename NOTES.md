@@ -46,8 +46,8 @@ Choices: synthetic `--model` ∈ `T_rope, T_nope, T_alibi, T_hard_alibi, mamba, 
 - **Constraint**: `context_len` must be greater than `2*max_len`, or the dataset raises an error.
 - **Models** (`model_utils.get_model`): `T_rope` is stock HF `GPTNeoXForCausalLM`. `T_nope`, `T_alibi` and `T_hard_alibi` are forks of the HF GPT-NeoX modeling code in `models/` with the attention changed. Hard-ALiBi masks the first `num_masked_heads` heads so that head `i` attends only to the last `i+1` tokens; it reads `num_masked_heads` from the config. Mamba is `mamba_ssm.MambaLMHeadModel`, and LSTM is the custom `models/lstm.py`.
 - **Per-model forward differences** are handled with `if args.model == ...` branches in both `train_utils.train` and `test_utils.evaluation`. LSTM needs `init_hidden` and returns `(logits, state)`; Mamba returns a tuple (`[0]`); the HF models return `['logits']`. A new model type needs branches in both places.
-- **Evaluation** is teacher-forced, with one forward pass and argmax, not autoregressive generation.
-- `save_model` writes to `./output_dir/<run-name>/`, relative to cwd. HF models use `save_pretrained`; mamba and lstm use `torch.save(model)`.
+- **Evaluation** in `test_utils.evaluation` is teacher-forced: one forward pass and argmax. Appendix A says inference is greedy decoding. `run_train.py` logs both.
+- `save_model` writes to `./output_dir/<run-name>/`, relative to cwd, and the name omits `state_dim` and the seed, so a state-size sweep overwrites itself. HF models use `save_pretrained`; mamba and lstm use `torch.save(model)`. The resumable sweep uses `synthetic_exps/run_train.py` and `synthetic_exps/hpc/` instead. See `synthetic_exps/COPY_REPRO.md`.
 
 ### Pretrained pipeline (`pretrained_exps/`)
 - The tokenizer is always `EleutherAI/gpt-neox-20b`, shared by Pythia and Mamba. Mamba loads in fp16 on cuda; Pythia loads with `device_map="auto"`.
@@ -60,3 +60,8 @@ Choices: synthetic `--model` ∈ `T_rope, T_nope, T_alibi, T_hard_alibi, mamba, 
 - `--epochs` is ignored inside `train()`, which hardcodes 1 loop, though it still sets the total step count.
 - `pretrained_exps/main.py` passes the undefined name `pipeline` to `squad_evaluation` instead of `model`. `--eval_task squad` raises a `NameError` until this is fixed.
 - `phone_book_evaluation` prints `str_acc_batch[jj]/count_questions` before incrementing `count_questions`, so the first print divides by zero (numpy gives a warning plus inf/nan; the final result is unaffected).
+- `train()` breaks with `if step > num_training_steps` at the bottom of the body, so it applies one extra update. The logged loss average is reset every 50 steps and never printed.
+- `CopyDataset` rejects a context only when `context_len <= 2 * max_len`. A copy string is `2 * max_len + 3` tokens (`$`, `|`, `.`), so a context of `2 * max_len + 1` passes the check and the longest strings are truncated and fully masked.
+- `LSTM.init_weights` assigns an `(H, H)` tensor into `all_weights`, which is a freshly built list of the real parameters. The assignment does not change those parameters. `weight_ih` stays at its PyTorch shape `(4H, H)`.
+- Training on `duplicate_ngram` never sets `example_mask_tmp`, so that task raises `NameError`.
+- Character accuracy is `matches / max(len(gt), len(pred))` with `zip` stopping at the shorter string. Teacher-forced scoring slices the prediction to `len(gt)`, so the lengths match and the score is matches over the answer length. Exact match is equality of that span. The span starts at the separator because logit `t` predicts token `t+1`.
