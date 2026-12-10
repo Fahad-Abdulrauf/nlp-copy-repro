@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=install_env
-#SBATCH --cpus-per-task=16
-#SBATCH --mem=48GB
+#SBATCH --cpus-per-task=12
+#SBATCH --mem=16GB
 #SBATCH --time=04:00:00
 # Fills the overlay with Miniforge + torch + mamba-ssm (+ flash-attn for Transformer++/hybrid).
 # Submitted by setup_env.sh; no GPU needed (pip uses prebuilt wheels, else compiles with nvcc).
@@ -32,7 +32,7 @@ pip install "transformers==4.46.3" "datasets>=2.14,<4" accelerate huggingface_hu
 pip install --no-build-isolation names==0.3.0
 
 # Compile only for the GPUs we use (A100 = 8.0, L4 = 8.9) if no prebuilt wheel matches.
-export TORCH_CUDA_ARCH_LIST="8.0;8.9" MAX_JOBS=16
+export TORCH_CUDA_ARCH_LIST="8.0;8.9" MAX_JOBS=6
 pip install --no-build-isolation causal-conv1d==1.5.0.post8
 pip install --no-build-isolation mamba-ssm==2.2.4
 # Only needed for state-spaces/transformerpp-2.7b and mamba2attn-2.7b. Not fatal if it fails.

@@ -2,7 +2,7 @@
 #SBATCH --job-name=eval
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=48GB
+#SBATCH --mem=40GB
 #SBATCH --time=08:00:00
 # One model x one task x one variant. Arguments are passed straight to run_eval.py, e.g.
 #   sbatch --account=... --partition=g2-standard-12 eval.sbatch \

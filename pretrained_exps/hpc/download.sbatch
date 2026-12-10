@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=download
 #SBATCH --cpus-per-task=4
-#SBATCH --mem=16GB
+#SBATCH --mem=8GB
 #SBATCH --time=03:00:00
 # Pre-downloads every model, the tokenizer and the C4 shard on a CPU node, so GPU jobs
 # don't spend GPU-hours downloading. Usage: sbatch ... download.sbatch [model ids...]

@@ -14,7 +14,7 @@ export HF_HOME=$WORK_DIR/hf_cache
 export REPO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 
 # Partitions
-export PART_CPU=n2c48m24
+export PART_CPU=n2c48m24   # 48 cores, ~24 GB RAM: keep --mem under ~20GB
 # L4 partitions (g2-standard-*) are not enabled for our account, so "l4" jobs also go to the A100
 export PART_L4=c12m85-a100-1
 export PART_A100=c12m85-a100-1
