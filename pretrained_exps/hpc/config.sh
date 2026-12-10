@@ -15,7 +15,8 @@ export REPO_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 
 # Partitions
 export PART_CPU=n2c48m24
-export PART_L4=g2-standard-12
+# L4 partitions (g2-standard-*) are not enabled for our account, so "l4" jobs also go to the A100
+export PART_L4=c12m85-a100-1
 export PART_A100=c12m85-a100-1
 
 # Run a command inside the container with the env active (read-only overlay, GPU visible).
