@@ -26,9 +26,13 @@ conda activate copy
 
 # Versions chosen to fit together: mamba-ssm 2.2.4 imports generation classes that newer
 # transformers removed, so transformers stays on 4.46.
+# torch must match the container's CUDA 12.1; the constraint stops later installs from upgrading it
+echo "torch==2.5.1" > /ext3/constraints.txt
+export PIP_CONSTRAINT=/ext3/constraints.txt
 pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
-pip install "transformers==4.46.3" "datasets>=2.14,<4" accelerate huggingface_hub \
+pip install "transformers==4.46.3" "datasets>=2.14,<4" "accelerate<1.3" huggingface_hub \
   rapidfuzz matplotlib pytest packaging ninja "setuptools<70" wheel
+python -c "import torch; v=torch.version.cuda; print('torch', torch.__version__, 'cuda', v); assert v.startswith('12.1'), v"
 pip install --no-build-isolation names==0.3.0
 
 # Compile only for the GPUs we use (A100 = 8.0, L4 = 8.9) if no prebuilt wheel matches.
