@@ -40,7 +40,7 @@ export TORCH_CUDA_ARCH_LIST="8.0;8.9" MAX_JOBS=6
 pip install --no-build-isolation causal-conv1d==1.5.0.post8
 pip install --no-build-isolation mamba-ssm==2.2.4
 # Only needed for state-spaces/transformerpp-2.7b and mamba2attn-2.7b. Not fatal if it fails.
-pip install --no-build-isolation flash-attn==2.7.0.post2 || echo "WARNING: flash-attn failed; skip Transformer++/hybrid"
+# flash-attn (only for Transformer++/hybrid) is installed separately by install_flash_attn.sbatch
 
 python - <<'PY'
 import torch, transformers, mamba_ssm, causal_conv1d
