@@ -93,4 +93,4 @@ They are computed on the same post-processed `pred`/`label` strings the authors 
 ## Cluster
 See `hpc/` and the step-by-step instructions in the project thread. In short:
 `setup_env.sh` (once) → `submit.sh cpu download.sbatch` (once) → `submit.sh l4 smoke.sbatch`
-→ `submit_all.sh main|variants|hybrid` → `collect_results.py --plot ...`.
+→ `submit_array.sh main hybrid variants` (job array, at most 3 GPUs at once, one model load per task) → `collect_results.py --plot ...`.

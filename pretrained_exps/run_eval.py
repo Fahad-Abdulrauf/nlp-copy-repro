@@ -117,7 +117,10 @@ def iter_examples(args, tokenizer):
         return
     pool = None
     if args.task == "c4_copy":
-        pool = eval_tasks.C4Pool(args.c4_pool_size, args.c4_local_file)
+        key = (args.c4_pool_size, args.c4_local_file)
+        if key not in _c4_pools:
+            _c4_pools[key] = eval_tasks.C4Pool(*key)
+        pool = _c4_pools[key]
     for L in args.lengths:
         for b in range(args.eval_num_batches):
             for i in range(args.eval_batch_size):
@@ -208,6 +211,27 @@ def write_summary(run_dir, args, records):
     return summ
 
 
+_models = {}  # loaded models, reused when run_many.py runs several configs in one process
+_c4_pools = {}
+
+
+def get_model(model_id, dtype):
+    if (model_id, dtype) not in _models:
+        if _models:  # one model on the GPU at a time
+            _models.clear()
+            import gc
+
+            gc.collect()
+            if not model_id.startswith("dummy/"):
+                import torch
+
+                torch.cuda.empty_cache()
+        t0 = time.time()
+        _models[(model_id, dtype)] = eval_models.load(model_id, dtype)
+        print(f"loaded {model_id} dtype={_models[(model_id, dtype)][2]} in {time.time() - t0:.0f}s", flush=True)
+    return _models[(model_id, dtype)]
+
+
 def main(argv=None):
     args = parse_args(argv)
     exp = args.exp or args.task
@@ -215,8 +239,14 @@ def main(argv=None):
     run_dir = os.path.join(args.results_root, exp, run)
     os.makedirs(run_dir, exist_ok=True)
     ex_path = os.path.join(run_dir, "examples.jsonl")
-    if args.overwrite and os.path.exists(ex_path):
-        os.remove(ex_path)
+    marker = os.path.join(run_dir, "COMPLETE")
+    if args.overwrite:
+        for f in (ex_path, marker):
+            if os.path.exists(f):
+                os.remove(f)
+    if os.path.exists(marker):
+        print(f"skip, already complete: {run_dir}", flush=True)
+        return
     done = load_done(ex_path)
     if os.path.exists(ex_path):  # rewrite without any half-written line from a killed job
         with open(ex_path, "w") as f:
@@ -225,8 +255,7 @@ def main(argv=None):
     print(f"run dir: {run_dir} ({len(done)} examples already done)", flush=True)
 
     t0 = time.time()
-    gen, tok, dtype = eval_models.load(args.model, args.dtype)
-    print(f"loaded {args.model} dtype={dtype} in {time.time() - t0:.0f}s", flush=True)
+    gen, tok, dtype = get_model(args.model, args.dtype)
 
     cfg = {"args": vars(args), "resolved_dtype": dtype, "exp": exp, "run": run,
            "started": datetime.datetime.now().isoformat(timespec="seconds"), "env": env_info()}
@@ -267,6 +296,7 @@ def main(argv=None):
         print_len(args, cur_len, records)
 
     write_summary(run_dir, args, records)
+    open(marker, "w").close()
     print(f"DONE in {time.time() - t0:.0f}s -> {run_dir}", flush=True)
 
 

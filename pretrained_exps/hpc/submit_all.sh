@@ -1,4 +1,5 @@
 #!/bin/bash
+# Older one-job-per-config submitter. Prefer submit_array.sh (capped job array, fewer node boots).
 # Submit the full grid of pretrained evals. Pick a group so you can launch in waves:
 #   bash pretrained_exps/hpc/submit_all.sh main      # standard prompts, every model, phone_book + c4 (standard, random) + squad
 #   bash pretrained_exps/hpc/submit_all.sh variants  # extension D on the ~1.4B trio

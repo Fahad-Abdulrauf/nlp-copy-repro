@@ -88,7 +88,10 @@ def test_resume(tmp_path):
     path = tmp_path / "phone_book" / "oracle__standard" / "examples.jsonl"
     lines = path.read_text().splitlines()
     path.write_text("\n".join(lines[:2]) + "\n" + lines[2][:10])  # simulate a kill mid-write
+    (path.parent / "COMPLETE").unlink()
     _run(tmp_path, *args)
     recs = [json.loads(line) for line in path.read_text().splitlines() if line.startswith("{\"length")]
     assert len({(r["batch"], r["idx"]) for r in recs}) == 4
     assert _summary(tmp_path, "phone_book", "oracle__standard")["5"]["n"] == 4
+    _run(tmp_path, *args)  # finished run is skipped
+    assert len(path.read_text().splitlines()) == 4
