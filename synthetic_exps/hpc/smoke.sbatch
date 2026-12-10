@@ -1,8 +1,10 @@
 #!/bin/bash
 #SBATCH --job-name=copy-smoke
+#SBATCH --account=csci_ga_3033-2026fa
+#SBATCH --partition=c12m85-a100-1
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=4
-#SBATCH --mem=24GB
+#SBATCH --mem=32GB
 #SBATCH --time=00:45:00
 #SBATCH --open-mode=append
 # Pipeline tests, then a 20-step Mamba. Does not touch the paper sweep directories.

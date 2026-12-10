@@ -1,5 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=copy-analyze
+#SBATCH --account=csci_ga_3033-2026fa
+#SBATCH --partition=n2c48m24
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=8GB
 #SBATCH --time=00:30:00

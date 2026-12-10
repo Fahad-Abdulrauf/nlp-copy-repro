@@ -14,7 +14,7 @@ sbatch --account=$ACCOUNT --partition=$PART_CPU synthetic_exps/hpc/analyze.sbatc
 
 ## How to launch
 
-The jobs use the same overlay as the pretrained evals (`pretrained_exps/hpc/setup_env.sh`, conda env `copy`).
+The jobs use the same overlay as the pretrained evals (`pretrained_exps/hpc/setup_env.sh`, conda env `copy`). Every job bills `csci_ga_3033-2026fa` on NYU HPC Cloud Bursting (Open OnDemand, https://ood.burst.hpc.nyu.edu/, NYU VPN off campus). GPU runs use `c12m85-a100-1` (one A100 40GB). CPU runs use `n2c48m24`. The two-GPU partition is `c24m170-a100-2`.
 
 ```bash
 # optional: 20-step Mamba plus the CPU checks, on a GPU node
