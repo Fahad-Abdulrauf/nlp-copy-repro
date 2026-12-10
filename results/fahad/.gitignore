@@ -1,0 +1,4 @@
+# Raw per-example outputs can be 5-10 MB per run; keep them on the cluster (or zip them
+# to Drive). summary.csv/json and config.json are small and get committed.
+*/*/examples.jsonl
+smoke/
