@@ -219,6 +219,13 @@ def check_compat(saved_args, args):
         raise SystemExit("refusing to resume; hyperparameters differ\n  " + "\n  ".join(bad))
 
 
+def amp_ctx(device):
+    if device.startswith("cuda"):
+        return torch.autocast(device_type="cuda", dtype=torch.bfloat16)
+    from contextlib import nullcontext
+    return nullcontext()
+
+
 def forward_logits(model, x):
     out = model(x)
     if hasattr(out, "logits"):
@@ -247,7 +254,8 @@ def eval_teacher_forced(args, model, tokenizer, length):
         ds = get_eval_dataset(args, tokenizer, tokenizer.TO_TOKEN, length, length)
         batch = next(iter(ds))
         x = batch["input_ids"].to(args.device)
-        logits = forward_logits(model, x)
+        with amp_ctx(args.device):
+            logits = forward_logits(model, x)
         pred = torch.argmax(logits, dim=-1)
         strs, chars = [], []
         for i in range(x.size(0)):
@@ -282,6 +290,8 @@ def _mark_threshold(book, char_mean, step, examples, target):
 def run(args):
     if args.device.startswith("cuda") and not torch.cuda.is_available():
         raise SystemExit("cuda not available. Pass --device cpu for a smoke run.")
+    torch.backends.cuda.matmul.allow_tf32 = True
+    torch.backends.cudnn.allow_tf32 = True
 
     os.makedirs(args.output_dir, exist_ok=True)
     done_path = os.path.join(args.output_dir, "DONE")
@@ -443,8 +453,9 @@ def run(args):
         if micro_tok == 0:
             raise RuntimeError("batch has no supervised tokens; check context_len and n_gram")
 
-        logits = forward_logits(model, x)
-        loss = ce_loss(y, logits, mask, to_token)
+        with amp_ctx(args.device):
+            logits = forward_logits(model, x)
+            loss = ce_loss(y, logits, mask, to_token)
         if not torch.isfinite(loss):
             write_json(
                 os.path.join(args.output_dir, "FAILED"),
