@@ -7,6 +7,10 @@
 # A job name that is already in the queue is skipped, so this script is safe to repeat.
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
+# config.sh pins the NLP account. Seed 2 and 3 set SUBMIT_ACCOUNT to ds_ga_1011-2026fa.
+if [[ -n "${SUBMIT_ACCOUNT:-}" ]]; then
+  ACCOUNT=$SUBMIT_ACCOUNT
+fi
 kind=${1:?cpu|l4|a100}
 job=${2:?job.sbatch}
 shift 2
@@ -53,6 +57,7 @@ fi
 
 mkdir -p "$SYN_LOGS"
 cd "$REPO_DIR"
+echo "submit $name account=$ACCOUNT partition=$part"
 ${DRY_RUN:+echo} sbatch --account="$ACCOUNT" --partition="$part" "${gpu[@]}" \
   --job-name="$name" --time="${TIME:-12:00:00}" \
   --output="$SYN_LOGS/%x-%j.out" \

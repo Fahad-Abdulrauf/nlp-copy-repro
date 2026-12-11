@@ -84,6 +84,13 @@ else
 fi
 
 for seed in "${seeds[@]}"; do
+  # Seed 1 stays on the NLP account. Seeds 2 and 3 bill ds_ga_1011-2026fa.
+  # The GPU partition is the same A100 queue either account uses.
+  if [[ "$seed" == "2" || "$seed" == "3" ]]; then
+    export SUBMIT_ACCOUNT=ds_ga_1011-2026fa
+  else
+    unset SUBMIT_ACCOUNT
+  fi
   for state in 16 32 64; do
     launch "mamba_s${state}_seed${seed}" \
       --model mamba --state_dim "$state" --seed "$seed" \
