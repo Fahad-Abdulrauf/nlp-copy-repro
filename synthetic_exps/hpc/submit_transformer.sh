@@ -29,6 +29,10 @@ source "$H/config.sh"
 # Which subset to run (default: all)
 MODE=${1:-all}
 
+# FAST=1 shrinks each run to 2 epochs (4000 steps, ~10-15 min) for same-day
+# curves. Leave unset for the paper-matching 15 epochs (30000 steps, ~1-2 hr).
+EPOCHS=${EPOCHS:-$([[ "${FAST:-0}" == "1" ]] && echo 2 || echo 15)}
+
 COMMON=(
   --model T_rope
   --hidden_size 1024
@@ -39,7 +43,7 @@ COMMON=(
   --warmup_steps 100
   --grad_clip 1.0
   --steps 2000
-  --epochs 15
+  --epochs "$EPOCHS"
   --train_batch_size 64
   --eval_batch_size 64
   --eval_num_batches 10
@@ -109,7 +113,7 @@ run_pvsuf() {
       --hidden_size 1024 --layers 12 --heads 16 \
       --vocab_size 26 \
       --weight_decay 0.1 --warmup_steps 100 --grad_clip 1.0 \
-      --steps 2000 --epochs 15 \
+      --steps 2000 --epochs "$EPOCHS" \
       --train_batch_size 64 --eval_batch_size 64 --eval_num_batches 10 \
       --eval_every 200 \
       --min_train_len 1 --max_train_len 300 --context_len 620 \
