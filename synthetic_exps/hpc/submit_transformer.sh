@@ -119,19 +119,26 @@ run_pvsuf() {
       --tag pvsuf \
       "${NGRAM_ARGS[@]}"
 
-    # Mamba seed 1 for direct comparison. Uses main.py (which supports all tasks)
-    # via train_legacy.sbatch — no checkpointing, but runs are short (2000 steps).
+    # Mamba seed 1 for direct comparison. Needs mamba-ssm, which the conda env
+    # does NOT have — so it runs via the Singularity overlay (train_legacy.sbatch
+    # uses `in_env`). Gated behind WITH_MAMBA=1 so the Transformer-only conda runs
+    # above never fail. Enable once the overlay exists (pretrained_exps/hpc/setup_env.sh)
+    # or coordinate with Mohamed, who trains Mamba anyway.
     # run_train.py is not used here because it only supports --train_task copy.
-    bash "$H/submit.sh" a100 train_legacy.sbatch \
-      --model mamba --state_dim 32 --seed 1 \
-      --layers 24 --hidden_size 1024 \
-      --vocab_size 26 \
-      --lr 5e-5 \
-      --steps 2000 \
-      --train_batch_size 64 --eval_batch_size 64 --eval_num_batches 10 \
-      --min_train_len 1 --max_train_len 300 --context_len 620 \
-      --train_task "$task" --eval_task "$task" \
-      --n_gram 2
+    if [[ "${WITH_MAMBA:-0}" == "1" ]]; then
+      bash "$H/submit.sh" a100 train_legacy.sbatch \
+        --model mamba --state_dim 32 --seed 1 \
+        --layers 24 --hidden_size 1024 \
+        --vocab_size 26 \
+        --lr 5e-5 \
+        --steps 2000 \
+        --train_batch_size 64 --eval_batch_size 64 --eval_num_batches 10 \
+        --min_train_len 1 --max_train_len 300 --context_len 620 \
+        --train_task "$task" --eval_task "$task" \
+        --n_gram 2
+    else
+      echo "  (skipping Mamba $task — set WITH_MAMBA=1 once the overlay is built)"
+    fi
   done
 }
 

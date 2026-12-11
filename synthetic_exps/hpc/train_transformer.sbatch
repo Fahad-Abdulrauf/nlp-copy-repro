@@ -9,9 +9,12 @@
 #SBATCH --open-mode=append
 #SBATCH --signal=B:SIGUSR1@180
 #
-# One resumable Transformer training run. Arguments go to run_train_transformer.py.
-# Checkpoint is written every --eval_every steps and on SIGUSR1.
-# A run whose --output_dir already has DONE exits immediately (safe to resubmit).
+# One resumable Transformer training run, using the conda env in scratch
+# (no mamba-ssm needed for the GPT-NeoX models). Arguments go to
+# run_train_transformer.py. Checkpoint is written every --eval_every steps and
+# on SIGUSR1; a run whose --output_dir has DONE exits immediately.
+#
+# Set COPYENV if your env lives elsewhere (default: $SCRATCH/copyenv).
 #
 #   sbatch synthetic_exps/hpc/train_transformer.sbatch \
 #       --model T_rope --seed 1 --lr 5e-5 \
@@ -19,16 +22,19 @@
 # Prefer submit_transformer.sh, which fills in all paper settings.
 
 set -euo pipefail
-source "$SLURM_SUBMIT_DIR/synthetic_exps/hpc/config.sh"
+COPYENV=${COPYENV:-${SCRATCH:-/scratch/$USER}/copyenv}
+PY="$COPYENV/bin/python"
+REPO_DIR=${SLURM_SUBMIT_DIR:-$(pwd)}
 
-if [[ ! -e "$OVERLAY" ]]; then
-  echo "Missing overlay: $OVERLAY"
-  echo "Build it once with: bash pretrained_exps/hpc/setup_env.sh"
+if [[ ! -x "$PY" ]]; then
+  echo "Missing conda env python: $PY"
+  echo "Create it with: conda create -p \$SCRATCH/copyenv python=3.10 -y"
   exit 1
 fi
 
 echo "job=${SLURM_JOB_ID:-local} restart=${SLURM_RESTART_COUNT:-0} host=$(hostname) date=$(date -Is)"
 nvidia-smi --query-gpu=name,memory.total --format=csv
 export PYTHONUNBUFFERED=1
-in_env python synthetic_exps/run_train_transformer.py "$@"
+cd "$REPO_DIR"
+"$PY" synthetic_exps/run_train_transformer.py "$@"
 echo "trainer finished $(date -Is)"
