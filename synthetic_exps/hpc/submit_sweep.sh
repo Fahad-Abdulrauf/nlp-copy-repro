@@ -2,9 +2,12 @@
 # Mamba state-size sweep (5 sizes x 3 seeds) plus the LSTM baseline (3 seeds).
 # Safe to run again: finished runs, failed runs, and names already in the queue are skipped.
 #
-#   bash synthetic_exps/hpc/submit_sweep.sh            # length <= 300, context 620 (Figure 1a / 9a)
-#   bash synthetic_exps/hpc/submit_sweep.sh short      # length <= 30, context 420 (Figure 9b / 9c)
-#   DRY_RUN=1 bash synthetic_exps/hpc/submit_sweep.sh
+#   bash synthetic_exps/hpc/submit_seed1.sh            # seed 1 only (length <= 300)
+#   bash synthetic_exps/hpc/submit_seed2.sh            # seed 2 only
+#   bash synthetic_exps/hpc/submit_seed3.sh            # seed 3 only
+#   bash synthetic_exps/hpc/submit_sweep.sh            # all 3 seeds, length <= 300
+#   bash synthetic_exps/hpc/submit_sweep.sh short 1    # seed 1, length <= 30
+#   DRY_RUN=1 bash synthetic_exps/hpc/submit_seed1.sh
 #
 # Settings held fixed across the Mamba state sizes, taken from Appendix A unless noted:
 #   Mamba 24 layers, hidden 1024, state size is the only Mamba knob that changes
@@ -21,7 +24,18 @@ set -euo pipefail
 H=$(cd "$(dirname "$0")" && pwd)
 # shellcheck disable=SC1091
 source "$H/config.sh"
-kind=${1:-long}
+kind=long
+seed_only=""
+for arg in "$@"; do
+  case "$arg" in
+    long|short) kind=$arg ;;
+    1|2|3) seed_only=$arg ;;
+    *)
+      echo "arguments: [long|short] [1|2|3]"
+      exit 1
+      ;;
+  esac
+done
 
 case "$kind" in
   long)
@@ -31,10 +45,6 @@ case "$kind" in
   short)
     TAG=paper_short
     LENGTH=(--min_train_len 1 --max_train_len 30 --context_len 420)
-    ;;
-  *)
-    echo "argument must be 'long' or 'short'"
-    exit 1
     ;;
 esac
 
@@ -67,27 +77,29 @@ launch() {
     "${COMMON[@]}" "$@"
 }
 
-for state in 16 32 64; do
-  for seed in 1 2 3; do
+if [[ -n "$seed_only" ]]; then
+  seeds=("$seed_only")
+else
+  seeds=(1 2 3)
+fi
+
+for seed in "${seeds[@]}"; do
+  for state in 16 32 64; do
     launch "mamba_s${state}_seed${seed}" \
       --model mamba --state_dim "$state" --seed "$seed" \
       --layers 24 --epochs 15
   done
-done
 
-# Same Adam update as batch 64: two microbatches of 32, averaged, then one step.
-# Eval sees the same 640 strings (20 x 32). Overrides COMMON because argparse keeps the last flag.
-for state in 128 256; do
-  for seed in 1 2 3; do
+  # Same Adam update as batch 64: two microbatches of 32, averaged, then one step.
+  # Eval sees the same 640 strings (20 x 32). Overrides COMMON because argparse keeps the last flag.
+  for state in 128 256; do
     launch "mamba_s${state}_seed${seed}" \
       --model mamba --state_dim "$state" --seed "$seed" \
       --layers 24 --epochs 15 \
       --train_batch_size 32 --grad_accum 2 \
       --eval_batch_size 32 --eval_num_batches 20
   done
-done
 
-for seed in 1 2 3; do
   launch "lstm_seed${seed}" \
     --model lstm --seed "$seed" \
     --layers 4 --epochs 300 --state_dim 0

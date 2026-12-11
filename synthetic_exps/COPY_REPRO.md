@@ -20,7 +20,11 @@ The jobs use the same overlay as the pretrained evals (`pretrained_exps/hpc/setu
 # optional: 20-step Mamba plus the CPU checks, on a GPU node
 bash synthetic_exps/hpc/submit.sh a100 smoke.sbatch
 
-# 15 Mamba runs (state 16, 32, 64, 128, 256 × seeds 1, 2, 3) and 3 LSTM runs
+# One seed: 5 Mamba state sizes and the LSTM. Already queued or finished jobs are skipped.
+bash synthetic_exps/hpc/submit_seed1.sh
+bash synthetic_exps/hpc/submit_seed2.sh
+bash synthetic_exps/hpc/submit_seed3.sh
+# All 3 seeds:
 bash synthetic_exps/hpc/submit_sweep.sh          # strings of length ≤ 300 (Figure 1a / 9a)
 bash synthetic_exps/hpc/submit_sweep.sh short    # strings of length ≤ 30 (Figure 9b / 9c)
 ```
