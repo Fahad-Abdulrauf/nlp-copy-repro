@@ -7,7 +7,7 @@
 # A job name that is already in the queue is skipped, so this script is safe to repeat.
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
-# config.sh pins the NLP account. Seed 2 and 3 set SUBMIT_ACCOUNT to ds_ga_1011-2026fa.
+# config.sh pins the NLP account. The sweep sets SUBMIT_ACCOUNT to ds_ga_1011-2026fa.
 if [[ -n "${SUBMIT_ACCOUNT:-}" ]]; then
   ACCOUNT=$SUBMIT_ACCOUNT
 fi
