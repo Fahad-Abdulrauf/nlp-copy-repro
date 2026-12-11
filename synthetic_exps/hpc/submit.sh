@@ -36,7 +36,12 @@ for ((i=0; i<${#args[@]}; i++)); do
 done
 
 name=$(basename "$job" .sbatch)
-if [[ -n "$model" ]]; then
+if [[ -n "$output_dir" ]]; then
+  # The output_dir basename is unique per run (lr, task, seed all differ),
+  # so use it for the job name too. Avoids collisions when model+seed repeat
+  # across runs that differ only by lr or task (e.g. the Transformer LR sweep).
+  name="copy-$(basename "$output_dir")"
+elif [[ -n "$model" ]]; then
   name="copy-${model}"
   [[ "$model" == "mamba" && -n "$state" ]] && name="${name}-s${state}"
   [[ -n "$seed" ]] && name="${name}-seed${seed}"
