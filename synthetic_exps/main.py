@@ -84,8 +84,9 @@ def parse_args():
     ##context length
     parser.add_argument('--context_len', default=220, type=int, help="context length during training")
     parser.add_argument('--eval_context_len', default=220, type=int, help="context length at evaluation time")
-    
-    
+
+    parser.add_argument('--seed', default=None, type=int, help="random seed for reproducibility")
+
     return parser.parse_args()
 
 
@@ -94,6 +95,13 @@ def parse_args():
 
 
 args = parse_args()
+
+if args.seed is not None:
+    import random as _random
+    _random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    torch.cuda.manual_seed_all(args.seed)
 
 print(args)
 
