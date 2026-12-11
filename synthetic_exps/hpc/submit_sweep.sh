@@ -11,6 +11,8 @@
 #   LSTM 4 layers, hidden 1024, dropout 0.65 (hardcoded in the authors' get_model; not in the paper)
 #   AdamW lr 5e-5, weight decay 0.1, linear decay, warmup 300, grad clip 1.0 (clip is from the code)
 #   batch 64, eval 10 x 64, vocab 26 letters + 4 specials
+#   state 128 and 256 use microbatch 32 accumulated twice (same update as batch 64)
+#   and eval 20 x 32, because batch 64 does not fit a 40GB A100
 #   2000 optimizer steps per epoch (the code default; the paper never defines this)
 #   Mamba 15 epochs = 30000 steps, LSTM 300 epochs = 600000 steps
 # Each job is 12 hours and resumes from checkpoint.pt. Run this script again to continue.
@@ -65,11 +67,23 @@ launch() {
     "${COMMON[@]}" "$@"
 }
 
-for state in 16 32 64 128 256; do
+for state in 16 32 64; do
   for seed in 1 2 3; do
     launch "mamba_s${state}_seed${seed}" \
       --model mamba --state_dim "$state" --seed "$seed" \
       --layers 24 --epochs 15
+  done
+done
+
+# Same Adam update as batch 64: two microbatches of 32, averaged, then one step.
+# Eval sees the same 640 strings (20 x 32). Overrides COMMON because argparse keeps the last flag.
+for state in 128 256; do
+  for seed in 1 2 3; do
+    launch "mamba_s${state}_seed${seed}" \
+      --model mamba --state_dim "$state" --seed "$seed" \
+      --layers 24 --epochs 15 \
+      --train_batch_size 32 --grad_accum 2 \
+      --eval_batch_size 32 --eval_num_batches 20
   done
 done
 

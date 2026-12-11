@@ -73,6 +73,8 @@ The paper says a learning-rate sweep `{5e-5, 1e-4, 5e-4}` was run for Mamba and 
 
 Batch size 64. Appendix A says evaluation is 10 batches of 64. Section 3.1 says 10 batches of 128. We follow the appendix.
 
+State 128 and state 256 do not fit batch 64 on a 40GB A100: the forward or the selective-scan backward allocates about 39GB. Those six runs use microbatch 32 accumulated over 2 backwards, then one Adam step with a single gradient clip. The loss is the mean of the two microbatch means. Eval for those runs is 20 batches of 32, which is the same 640 strings. The logged line `batch 32 x2` marks them. State 16, 32, and 64 stay at a true batch of 64.
+
 One epoch in this runner is `--steps` optimizer updates, default 2000, which is the code's `--steps` default. The paper says Mamba is trained for 15 epochs and the LSTM for 300, and it never defines how many updates an epoch contains. Total updates are therefore 15 × 2000 = 30,000 for Mamba and 300 × 2000 = 600,000 for the LSTM. The authors' `train()` also multiplies `epochs * steps` and then forces the loop counter to 1, so the product is the right reading of their CLI. It is not a reading that the paper states on its own.
 
 The authors' loop checks `step > num_training_steps` at the bottom of the body, so it takes one extra step. This runner stops at exactly `epochs * steps`.

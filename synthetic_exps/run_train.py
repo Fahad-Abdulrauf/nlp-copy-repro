@@ -67,6 +67,7 @@ def parse_args(argv=None):
     p.add_argument("--epochs", type=int, default=None, help="default 15 for Mamba, 300 for LSTM")
     p.add_argument("--steps", type=int, default=2000, help="optimizer steps per epoch. Total = epochs * steps.")
     p.add_argument("--train_batch_size", type=int, default=64)
+    p.add_argument("--grad_accum", type=int, default=1, help="microbatches per optimizer step. 2 with batch 32 matches batch 64.")
     p.add_argument("--eval_batch_size", type=int, default=64)
     p.add_argument("--eval_num_batches", type=int, default=10)
     p.add_argument("--min_train_len", type=int, default=1)
@@ -92,6 +93,8 @@ def parse_args(argv=None):
         p.error("require 1 <= min_train_len <= max_train_len")
     if args.steps < 1 or args.epochs < 1:
         p.error("epochs and steps must be positive")
+    if args.grad_accum < 1:
+        p.error("grad_accum must be positive")
     if not C.context_fits_copy(args.context_len, args.max_train_len):
         need = C.copy_string_length(args.max_train_len)
         p.error(
@@ -220,14 +223,14 @@ def write_json(path, obj):
 COMPAT_KEYS = (
     "model", "seed", "state_dim", "layers", "hidden_size", "dropout", "vocab_size",
     "lr", "weight_decay", "warmup_steps", "grad_clip", "epochs", "steps",
-    "train_batch_size", "min_train_len", "max_train_len", "context_len", "train_task",
+    "train_batch_size", "grad_accum", "min_train_len", "max_train_len", "context_len", "train_task",
 )
 
 
 def check_compat(saved_args, args):
     bad = []
     for key in COMPAT_KEYS:
-        old = saved_args.get(key)
+        old = saved_args.get(key, 1 if key == "grad_accum" else None)
         new = getattr(args, key)
         if old != new:
             bad.append(f"{key}: checkpoint has {old}, this launch has {new}")
@@ -494,7 +497,11 @@ def run(args):
             sample = get_train_dataset(args, tokenizer)[0]
         print("-" * 60, flush=True)
         print(f"EXAMPLE {sample['input'][0][:180]}", flush=True)
-        print(f"params {n_params}  vocab {len(tokenizer)}  total_steps {total_steps}", flush=True)
+        print(
+            f"params {n_params}  vocab {len(tokenizer)}  total_steps {total_steps}  "
+            f"batch {args.train_batch_size} x{args.grad_accum}",
+            flush=True,
+        )
         print("-" * 60, flush=True)
     else:
         # Keep the original config (it has the first job id) and append restarts.
@@ -599,31 +606,39 @@ def run(args):
             return
 
         step += 1
-        batch = train_ds[0]
-        n_ex = C.count_complete_examples(batch["input_ids"], batch["mask"], eos_id)
-        x = batch["input_ids"][:, :-1].to(args.device)
-        y = batch["input_ids"][:, 1:].to(args.device)
-        mask = batch["mask"][:, 1:].to(args.device)
-        n_tok = C.count_supervised_tokens(mask)
-        if n_tok == 0:
-            raise RuntimeError("batch has no supervised tokens; increase context_len")
-
-        if args.model == "lstm":
-            state = model.init_hidden(args.train_batch_size, args.device)
-        else:
-            state = None
-        logits, _ = forward_logits(model, args, x, state)
-        loss = ce_loss(y, logits, mask, to_token)
-        if not torch.isfinite(loss):
-            write_json(
-                os.path.join(args.output_dir, "FAILED"),
-                {"step": step, "reason": "non-finite loss", "loss": float(loss.detach().cpu()) if loss.numel() else None},
-            )
-            persist()
-            raise SystemExit(f"non-finite loss at step {step}")
-
+        # One optimizer step. grad_accum microbatches are averaged, then clipped once,
+        # so batch 32 with grad_accum 2 matches a batch-64 update.
         optimizer.zero_grad(set_to_none=True)
-        loss.backward()
+        loss_sum = 0.0
+        n_ex = 0
+        n_tok = 0
+        for _micro in range(args.grad_accum):
+            batch = train_ds[0]
+            n_ex += C.count_complete_examples(batch["input_ids"], batch["mask"], eos_id)
+            x = batch["input_ids"][:, :-1].to(args.device)
+            y = batch["input_ids"][:, 1:].to(args.device)
+            mask = batch["mask"][:, 1:].to(args.device)
+            micro_tok = C.count_supervised_tokens(mask)
+            if micro_tok == 0:
+                raise RuntimeError("batch has no supervised tokens; increase context_len")
+            n_tok += micro_tok
+
+            if args.model == "lstm":
+                state = model.init_hidden(args.train_batch_size, args.device)
+            else:
+                state = None
+            logits, _ = forward_logits(model, args, x, state)
+            loss = ce_loss(y, logits, mask, to_token)
+            if not torch.isfinite(loss):
+                write_json(
+                    os.path.join(args.output_dir, "FAILED"),
+                    {"step": step, "reason": "non-finite loss", "loss": float(loss.detach().cpu()) if loss.numel() else None},
+                )
+                persist()
+                raise SystemExit(f"non-finite loss at step {step}")
+            (loss / args.grad_accum).backward()
+            loss_sum += float(loss.detach().item())
+
         grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
         optimizer.step()
         scheduler.step()
@@ -632,7 +647,7 @@ def run(args):
         supervised_tokens += n_tok
         record = {
             "step": step,
-            "loss": float(loss.item()),
+            "loss": loss_sum / args.grad_accum,
             "lr": float(scheduler.get_last_lr()[0]),
             "examples": examples,
             "supervised_tokens": supervised_tokens,
