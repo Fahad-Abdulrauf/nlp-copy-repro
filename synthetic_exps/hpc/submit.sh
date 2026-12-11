@@ -7,10 +7,10 @@
 # A job name that is already in the queue is skipped, so this script is safe to repeat.
 set -euo pipefail
 source "$(dirname "$0")/config.sh"
-# config.sh pins the NLP account. The sweep sets SUBMIT_ACCOUNT to ds_ga_1011-2026fa.
-if [[ -n "${SUBMIT_ACCOUNT:-}" ]]; then
-  ACCOUNT=$SUBMIT_ACCOUNT
-fi
+# Every job this script submits bills the DS account. The NLP account in
+# config.sh is ignored here. A #SBATCH --account line in the sbatch file
+# would otherwise win and send the job to csci_ga_3033-2026fa.
+ACCOUNT=ds_ga_1011-2026fa
 kind=${1:?cpu|l4|a100}
 job=${2:?job.sbatch}
 shift 2

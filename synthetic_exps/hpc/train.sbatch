@@ -1,6 +1,5 @@
 #!/bin/bash
 #SBATCH --job-name=copy-train
-#SBATCH --account=csci_ga_3033-2026fa
 #SBATCH --partition=c12m85-a100-1
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
