@@ -367,7 +367,9 @@ def run(a):
         np.random.set_state(checkpoint["rng_numpy"])
         torch.set_rng_state(checkpoint["rng_torch"].cpu())
         if checkpoint.get("rng_cuda") is not None and torch.cuda.is_available():
-            torch.cuda.set_rng_state_all(checkpoint["rng_cuda"])
+            # torch.load(map_location=a.device) maps checkpoint RNG byte tensors
+            # onto CUDA too; set_rng_state_all requires CPU ByteTensors.
+            torch.cuda.set_rng_state_all([state.cpu() for state in checkpoint["rng_cuda"]])
         # Discard any log records written after the last atomic checkpoint.
         if Path(train_log_path).exists():
             valid = []
