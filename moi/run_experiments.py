@@ -235,7 +235,7 @@ def predict_batch(model, a, tokenizer, prompts, answer_lengths):
             logits, state = model(token[:, None], state)
             token = logits[:, -1].argmax(-1)
             generated.append(token)
-        out = torch.stack(generated, dim=1)[0]
+        out = torch.stack(generated, dim=1)
     elif a.model == "mamba" and hasattr(model, "generate"):
         try:
             generated = model.generate(input_ids=ids, max_length=ids.size(1) + n_new,
