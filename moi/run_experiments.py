@@ -117,7 +117,8 @@ def write_csv(path, rows):
     if not rows:
         return
     with open(path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        fieldnames = list(dict.fromkeys(key for row in rows for key in row))
+        w = csv.DictWriter(f, fieldnames=fieldnames)
         w.writeheader()
         w.writerows(rows)
 
@@ -219,12 +220,13 @@ def forward(model, a, ids):
 
 
 @torch.no_grad()
-def predict(model, a, tokenizer, prompt, n_new):
-    ids = tokenizer(prompt).unsqueeze(0).to(a.device)
+def predict_batch(model, a, tokenizer, prompts, answer_lengths):
+    ids = torch.stack([tokenizer(prompt) for prompt in prompts]).to(a.device)
     if a.eval_context_len and ids.size(1) > a.eval_context_len:
         raise ValueError(f"evaluation prompt has {ids.size(1)} tokens, exceeding eval_context_len={a.eval_context_len}")
+    n_new = max(answer_lengths)
     if a.model == "lstm":
-        state = model.init_hidden(1, ids.device)
+        state = model.init_hidden(ids.size(0), ids.device)
         logits, state = model(ids, state)
         generated = []
         token = logits[:, -1].argmax(-1)
@@ -243,9 +245,9 @@ def predict(model, a, tokenizer, prompt, n_new):
         if hasattr(generated, "sequences"):
             generated = generated.sequences
         if generated.size(1) >= ids.size(1) + n_new:
-            out = generated[0, ids.size(1):ids.size(1) + n_new]
+            out = generated[:, ids.size(1):ids.size(1) + n_new]
         elif generated.size(1) == n_new:
-            out = generated[0]
+            out = generated
         else:
             raise RuntimeError(f"Mamba generate returned {tuple(generated.shape)} for {ids.size(1)} prompt + {n_new} tokens")
     else:
@@ -256,24 +258,41 @@ def predict(model, a, tokenizer, prompt, n_new):
             token = logits[:, -1].argmax(-1)
             generated.append(token)
             out_ids = torch.cat((out_ids, token[:, None]), dim=1)
-        out = torch.stack(generated, dim=1)[0]
-    return tokenizer.decode(out)
+        out = torch.stack(generated, dim=1)
+    return [tokenizer.decode(out[i, :answer_len]) for i, answer_len in enumerate(answer_lengths)]
 
 
 def evaluate(model, a, tokenizer, length, epoch, cumulative_examples):
-    exact, char = [], []
+    exact_batches, char_batches = [], []
+    batch_size = 64
+    n_batches = (a.eval_examples + batch_size - 1) // batch_size
     model.eval()
-    for _ in range(a.eval_examples):
-        text = sample_task_string(length, a)
-        prompt, answer = split_example(text, a.task, a.n_gram)
-        pred = predict(model, a, tokenizer, prompt, len(answer))
-        exact.append(metrics.exact_match(answer, pred))
-        char.append(metrics.char_accuracy(answer, pred))
+    for batch_index, start in enumerate(range(0, a.eval_examples, batch_size), start=1):
+        count = min(batch_size, a.eval_examples - start)
+        prompts, answers = [], []
+        for _ in range(count):
+            text = sample_task_string(length, a)
+            prompt, answer = split_example(text, a.task, a.n_gram)
+            prompts.append(prompt)
+            answers.append(answer)
+        predictions = predict_batch(model, a, tokenizer, prompts, [len(answer) for answer in answers])
+        exact = [metrics.exact_match(answer, pred) for answer, pred in zip(answers, predictions)]
+        char = [metrics.char_accuracy(answer, pred) for answer, pred in zip(answers, predictions)]
+        exact_batches.append(float(np.mean(exact)))
+        char_batches.append(float(np.mean(char)))
+        print(
+            f"eval epoch {epoch} len {length} batch {batch_index}/{n_batches} "
+            f"exact {exact_batches[-1]:.4f} char {char_batches[-1]:.4f}",
+            flush=True,
+        )
     model.train()
     return {"task": a.task, "model": a.model, "seed": a.seed, "epoch": epoch,
             "training_examples_seen": cumulative_examples, "length": length,
-            "n_examples": a.eval_examples, "exact_match": float(np.mean(exact)),
-            "char_accuracy": float(np.mean(char))}
+            "n_examples": a.eval_examples,
+            "exact_match": float(np.mean(exact_batches)),
+            "exact_match_std_batches": float(np.std(exact_batches)),
+            "char_accuracy": float(np.mean(char_batches)),
+            "char_accuracy_std_batches": float(np.std(char_batches))}
 
 
 def run(a):
