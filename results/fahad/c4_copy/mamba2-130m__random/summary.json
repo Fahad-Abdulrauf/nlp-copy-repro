@@ -1,0 +1,304 @@
+{
+  "model": "state-spaces/mamba2-130m",
+  "task": "c4_copy",
+  "variant": "random",
+  "per_length": {
+    "25": {
+      "n": 96,
+      "over_context_frac": 0.0,
+      "mean_prompt_tokens": 54.979166666666664,
+      "exact_match": {
+        "mean_over_batches": 0.96875,
+        "std_over_batches": 0.02551551815399144,
+        "num_batches": 3,
+        "mean": 0.96875,
+        "sem": 0.017851267830546233
+      },
+      "char_acc": {
+        "mean_over_batches": 0.9699627590573315,
+        "std_over_batches": 0.024854288262080495,
+        "num_batches": 3,
+        "mean": 0.9699627590573318,
+        "sem": 0.017161815174351797
+      },
+      "char_sim": {
+        "mean_over_batches": 0.9992779883053972,
+        "std_over_batches": 0.0006637792273795623,
+        "num_batches": 3,
+        "mean": 0.9992779883053969,
+        "sem": 0.0005485159129282344
+      },
+      "prefix_frac": {
+        "mean_over_batches": 0.9692841880341879,
+        "std_over_batches": 0.02552669936318454,
+        "num_batches": 3,
+        "mean": 0.9692841880341881,
+        "sem": 0.017551595244657915
+      }
+    },
+    "50": {
+      "n": 96,
+      "over_context_frac": 0.0,
+      "mean_prompt_tokens": 105.07291666666667,
+      "exact_match": {
+        "mean_over_batches": 0.9270833333333334,
+        "std_over_batches": 0.01473139127471974,
+        "num_batches": 3,
+        "mean": 0.9270833333333334,
+        "sem": 0.026675402900107063
+      },
+      "char_acc": {
+        "mean_over_batches": 0.94622494033987,
+        "std_over_batches": 0.018558952396420688,
+        "num_batches": 3,
+        "mean": 0.94622494033987,
+        "sem": 0.02074228139319509
+      },
+      "char_sim": {
+        "mean_over_batches": 0.999397269584034,
+        "std_over_batches": 0.0001362714300838337,
+        "num_batches": 3,
+        "mean": 0.999397269584034,
+        "sem": 0.0002641161111635138
+      },
+      "prefix_frac": {
+        "mean_over_batches": 0.9451452129488369,
+        "std_over_batches": 0.019089617724013363,
+        "num_batches": 3,
+        "mean": 0.9451452129488369,
+        "sem": 0.021124971693274645
+      }
+    },
+    "100": {
+      "n": 96,
+      "over_context_frac": 0.0,
+      "mean_prompt_tokens": 203.8125,
+      "exact_match": {
+        "mean_over_batches": 0.7604166666666666,
+        "std_over_batches": 0.05311478659992484,
+        "num_batches": 3,
+        "mean": 0.7604166666666666,
+        "sem": 0.04379175117256938
+      },
+      "char_acc": {
+        "mean_over_batches": 0.9075601936384478,
+        "std_over_batches": 0.04297963223733739,
+        "num_batches": 3,
+        "mean": 0.9075601936384476,
+        "sem": 0.02432641776223517
+      },
+      "char_sim": {
+        "mean_over_batches": 0.9929920150847807,
+        "std_over_batches": 0.00486593178240786,
+        "num_batches": 3,
+        "mean": 0.9929920150847806,
+        "sem": 0.003063204084501508
+      },
+      "prefix_frac": {
+        "mean_over_batches": 0.8657528802717692,
+        "std_over_batches": 0.039905532245876306,
+        "num_batches": 3,
+        "mean": 0.865752880271769,
+        "sem": 0.029097430771350925
+      }
+    },
+    "200": {
+      "n": 96,
+      "over_context_frac": 0.0,
+      "mean_prompt_tokens": 401.8333333333333,
+      "exact_match": {
+        "mean_over_batches": 0.10416666666666667,
+        "std_over_batches": 0.01473139127471974,
+        "num_batches": 3,
+        "mean": 0.10416666666666667,
+        "sem": 0.03134124107007996
+      },
+      "char_acc": {
+        "mean_over_batches": 0.421241352209613,
+        "std_over_batches": 0.015209816743330792,
+        "num_batches": 3,
+        "mean": 0.42124135220961295,
+        "sem": 0.031803712203458026
+      },
+      "char_sim": {
+        "mean_over_batches": 0.7378461002301768,
+        "std_over_batches": 0.03961627491813214,
+        "num_batches": 3,
+        "mean": 0.7378461002301769,
+        "sem": 0.024584953051954014
+      },
+      "prefix_frac": {
+        "mean_over_batches": 0.34581908884646234,
+        "std_over_batches": 0.01565568500702059,
+        "num_batches": 3,
+        "mean": 0.34581908884646234,
+        "sem": 0.032003606693268294
+      }
+    },
+    "300": {
+      "n": 96,
+      "over_context_frac": 0.0,
+      "mean_prompt_tokens": 598.4270833333334,
+      "exact_match": {
+        "mean_over_batches": 0.0,
+        "std_over_batches": 0.0,
+        "num_batches": 3,
+        "mean": 0.0,
+        "sem": 0.0
+      },
+      "char_acc": {
+        "mean_over_batches": 0.2096258166386291,
+        "std_over_batches": 0.02977729244060687,
+        "num_batches": 3,
+        "mean": 0.20962581663862911,
+        "sem": 0.016392989175743448
+      },
+      "char_sim": {
+        "mean_over_batches": 0.44849414793460335,
+        "std_over_batches": 0.012299410769191166,
+        "num_batches": 3,
+        "mean": 0.4484941479346034,
+        "sem": 0.01903734467318184
+      },
+      "prefix_frac": {
+        "mean_over_batches": 0.1363689137176259,
+        "std_over_batches": 0.01763000541241738,
+        "num_batches": 3,
+        "mean": 0.13636891371762602,
+        "sem": 0.011816464013120304
+      }
+    },
+    "400": {
+      "n": 96,
+      "over_context_frac": 0.0,
+      "mean_prompt_tokens": 797.4895833333334,
+      "exact_match": {
+        "mean_over_batches": 0.0,
+        "std_over_batches": 0.0,
+        "num_batches": 3,
+        "mean": 0.0,
+        "sem": 0.0
+      },
+      "char_acc": {
+        "mean_over_batches": 0.12317488448501783,
+        "std_over_batches": 0.006249154761401625,
+        "num_batches": 3,
+        "mean": 0.1231748844850178,
+        "sem": 0.007017567615437923
+      },
+      "char_sim": {
+        "mean_over_batches": 0.3403672194674159,
+        "std_over_batches": 0.006222330668271962,
+        "num_batches": 3,
+        "mean": 0.3403672194674159,
+        "sem": 0.012618390392025253
+      },
+      "prefix_frac": {
+        "mean_over_batches": 0.05739245875827235,
+        "std_over_batches": 0.011888461099921673,
+        "num_batches": 3,
+        "mean": 0.05739245875827232,
+        "sem": 0.004980119017994952
+      }
+    },
+    "500": {
+      "n": 96,
+      "over_context_frac": 0.0,
+      "mean_prompt_tokens": 995.6458333333334,
+      "exact_match": {
+        "mean_over_batches": 0.0,
+        "std_over_batches": 0.0,
+        "num_batches": 3,
+        "mean": 0.0,
+        "sem": 0.0
+      },
+      "char_acc": {
+        "mean_over_batches": 0.08973187539916695,
+        "std_over_batches": 0.0040993319325509,
+        "num_batches": 3,
+        "mean": 0.08973187539916698,
+        "sem": 0.004149321116591095
+      },
+      "char_sim": {
+        "mean_over_batches": 0.27247859654625645,
+        "std_over_batches": 0.0019332109422416663,
+        "num_batches": 3,
+        "mean": 0.27247859654625645,
+        "sem": 0.009289809930673106
+      },
+      "prefix_frac": {
+        "mean_over_batches": 0.039959329849141405,
+        "std_over_batches": 0.003371468026313529,
+        "num_batches": 3,
+        "mean": 0.0399593298491414,
+        "sem": 0.0030974737721554554
+      }
+    },
+    "600": {
+      "n": 96,
+      "over_context_frac": 0.0,
+      "mean_prompt_tokens": 1192.9895833333333,
+      "exact_match": {
+        "mean_over_batches": 0.0,
+        "std_over_batches": 0.0,
+        "num_batches": 3,
+        "mean": 0.0,
+        "sem": 0.0
+      },
+      "char_acc": {
+        "mean_over_batches": 0.07840499746855656,
+        "std_over_batches": 0.007121740271906752,
+        "num_batches": 3,
+        "mean": 0.0784049974685566,
+        "sem": 0.0032627124574635367
+      },
+      "char_sim": {
+        "mean_over_batches": 0.25931361183953433,
+        "std_over_batches": 0.014658500891801944,
+        "num_batches": 3,
+        "mean": 0.2593136118395342,
+        "sem": 0.008028058056282891
+      },
+      "prefix_frac": {
+        "mean_over_batches": 0.025718323712439654,
+        "std_over_batches": 0.0023739845364058707,
+        "num_batches": 3,
+        "mean": 0.025718323712439654,
+        "sem": 0.0020492470209392192
+      }
+    },
+    "800": {
+      "n": 96,
+      "over_context_frac": 0.0,
+      "mean_prompt_tokens": 1586.5729166666667,
+      "exact_match": {
+        "mean_over_batches": 0.0,
+        "std_over_batches": 0.0,
+        "num_batches": 3,
+        "mean": 0.0,
+        "sem": 0.0
+      },
+      "char_acc": {
+        "mean_over_batches": 0.054952251953890086,
+        "std_over_batches": 0.001884191352889972,
+        "num_batches": 3,
+        "mean": 0.054952251953890106,
+        "sem": 0.0024912344138471308
+      },
+      "char_sim": {
+        "mean_over_batches": 0.22339582815968653,
+        "std_over_batches": 0.006866595864403196,
+        "num_batches": 3,
+        "mean": 0.22339582815968653,
+        "sem": 0.008916815289800848
+      },
+      "prefix_frac": {
+        "mean_over_batches": 0.012988517768546967,
+        "std_over_batches": 0.0005048985983076127,
+        "num_batches": 3,
+        "mean": 0.01298851776854696,
+        "sem": 0.000984072750193159
+      }
+    }
+  }
+}

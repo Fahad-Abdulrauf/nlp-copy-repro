@@ -1,0 +1,51 @@
+{
+  "args": {
+    "model": "state-spaces/mamba2-2.7b",
+    "task": "c4_copy",
+    "variant": "random",
+    "lengths": [
+      25,
+      50,
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      800
+    ],
+    "eval_batch_size": 32,
+    "eval_num_batches": 3,
+    "squad_num_examples": 30,
+    "seed": 0,
+    "dtype": "auto",
+    "strip_eos": false,
+    "c4_pool_size": 20000,
+    "c4_local_file": null,
+    "results_root": "/scratch/fa2788/nlp-copy-repro/results/fahad",
+    "exp": null,
+    "run": null,
+    "save_prompts": false,
+    "overwrite": false,
+    "quiet": true
+  },
+  "resolved_dtype": "fp16",
+  "exp": "c4_copy",
+  "run": "mamba2-2.7b__random",
+  "started": "2026-12-10T08:18:58",
+  "env": {
+    "python": "3.11.18",
+    "host": "b-19-40",
+    "slurm_job_id": "71198",
+    "torch": "2.5.1+cu121",
+    "transformers": "4.46.3",
+    "mamba_ssm": "2.2.4",
+    "causal_conv1d": "1.5.0.post8",
+    "flash_attn": "2.7.0.post2",
+    "datasets": "3.6.0",
+    "names": "0.3.0",
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "cuda": "12.1",
+    "git_commit": "4000a4bc472d5ca6492994c48f5f2978bd558d66"
+  }
+}
