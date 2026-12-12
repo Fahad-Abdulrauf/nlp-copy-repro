@@ -26,12 +26,12 @@ Monitor it with:
 
 ```bash
 squeue -u "$USER"
-tail -f "${SCRATCH:-/scratch/$USER}/finalproject_effai/moi/results/logs/overfit-JOBID.out"
+tail -f "$MOMOI_LOG_ROOT/overfit-JOBID.out"
 ```
 
 Replace `JOBID` with the job number printed by `sbatch`. Results are written to
 `$MOMOI_OVERFIT_OUT`, or by default to
-`$SCRATCH/finalproject_effai/moi/results/diagnostics/mamba_s32_seed1_fixed_batch/`:
+`$WORK_DIR/synthetic_copy/moi/results/diagnostics/mamba_s32_seed1_fixed_batch/`:
 
 - `config.json`: model and batch configuration
 - `train_log.jsonl`: loss and fixed-batch exact/character accuracy

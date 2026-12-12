@@ -8,7 +8,8 @@ MOI_REPO_DIR=$(cd "$MOI_HPC_DIR/../.." && pwd)
 # OVERLAY in the shell before submission if the environment lives elsewhere.
 source "$MOI_REPO_DIR/pretrained_exps/hpc/config.sh"
 
-MOMOI_RESULTS_ROOT=${MOMOI_RESULTS_ROOT:-${SCRATCH:-/scratch/$USER}/finalproject_effai/moi/results}
+# Keep new moi runs beside the original synthetic-copy runs, under WORK_DIR.
+MOMOI_RESULTS_ROOT=${MOMOI_RESULTS_ROOT:-$WORK_DIR/synthetic_copy/moi/results}
 MOMOI_LOG_ROOT=${MOMOI_LOG_ROOT:-$MOMOI_RESULTS_ROOT/logs}
 MOMOI_PARTITION=${MOMOI_PARTITION:-c12m85-a100-1}
 MOMOI_TIME=${MOMOI_TIME:-12:00:00}

@@ -54,13 +54,14 @@ generated and excluded; only complete examples increment the consumed-example co
 Run from the repository root. Each command should use a distinct output directory per task,
 model, and seed. The Slurm launcher is in `moi/hpc/`; it submits independent single-A100 jobs
 in S1 → S2 → S4 → S5 order. The first pass uses seed 1 only: S1's Mamba S=32 run and LSTM
-baseline start first. Set
-`MOMOI_RESULTS_ROOT` to the project scratch location and, if required by the account, set
-`MOMOI_ACCOUNT` to an allocation you can charge. From the HPC login node:
+baseline start first. Results default under `$WORK_DIR/synthetic_copy/moi/results`, alongside
+the original synthetic-copy runs. If required by the account, set `MOMOI_ACCOUNT` to an
+allocation you can charge. From the HPC login node:
 
 ```bash
-cd /scratch/$USER/finalproject_effai
-export MOMOI_RESULTS_ROOT=/scratch/$USER/finalproject_effai/moi/results
+cd /scratch/$USER/nlp-copy-repro
+source moi/hpc/config.sh
+export MOMOI_ACCOUNT=ds_ga_1011-2026fa
 bash moi/hpc/submit_priority.sh s1-core
 # After S1 and the runtime budget check, continue one tier at a time:
 bash moi/hpc/submit_priority.sh s2
