@@ -24,8 +24,12 @@ moi_in_env python "$MOI_REPO_DIR/moi/run_experiments.py" "$@"
 rc=$?
 set -e
 if [[ $rc -eq 99 && -n "${SLURM_JOB_ID:-}" ]]; then
-  echo "checkpointed; asking Slurm to requeue job ${SLURM_JOB_ID}"
-  scontrol requeue "$SLURM_JOB_ID"
+  if [[ "${MOMOI_REQUEUE_ON_TIMEOUT:-1}" == "1" ]]; then
+    echo "checkpointed; asking Slurm to requeue job ${SLURM_JOB_ID}"
+    scontrol requeue "$SLURM_JOB_ID"
+  else
+    echo "checkpointed; timeout requeue disabled"
+  fi
   exit 0
 fi
 if [[ $rc -ne 0 ]]; then exit "$rc"; fi
