@@ -85,6 +85,16 @@ def parse_args(argv=None):
         )
     if args.train_task != "copy" and args.n_gram < 1:
         p.error("--n_gram must be >= 1 for prefix_ngram / suffix_ngram tasks")
+    if args.train_task != "copy":
+        # data_utils needs min_length > n_gram + length_answer, and sample_str
+        # needs at least two candidate n-grams (max_limit >= 2), i.e.
+        # min_train_len >= n_gram + length_answer + 3.
+        need = args.n_gram + args.length_answer + 3
+        if args.min_train_len < need:
+            p.error(
+                f"--min_train_len {args.min_train_len} too small for {args.train_task} "
+                f"with n_gram {args.n_gram}; use at least {need}."
+            )
     return args
 
 

@@ -116,7 +116,7 @@ run_pvsuf() {
       --steps 2000 --epochs "$EPOCHS" \
       --train_batch_size 64 --eval_batch_size 64 --eval_num_batches 10 \
       --eval_every 200 \
-      --min_train_len 1 --max_train_len 300 --context_len 620 \
+      --min_train_len 10 --max_train_len 300 --context_len 620 \
       --target_char_acc 0.99 \
       --train_task "$task" --eval_task "$task" \
       --lr "$BEST_LR" --seed 1 \
@@ -137,7 +137,7 @@ run_pvsuf() {
         --lr 5e-5 \
         --steps 2000 \
         --train_batch_size 64 --eval_batch_size 64 --eval_num_batches 10 \
-        --min_train_len 1 --max_train_len 300 --context_len 620 \
+        --min_train_len 10 --max_train_len 300 --context_len 620 \
         --train_task "$task" --eval_task "$task" \
         --n_gram 2
     else
